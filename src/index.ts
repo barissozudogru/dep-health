@@ -250,6 +250,16 @@ function compareFallbackTieBreakers(a: string, b: string): number {
   return a < b ? 1 : a > b ? -1 : 0;
 }
 
+function hasTypes(versionData: VersionData, name: string): boolean {
+  const hasTypePath = (value: unknown): boolean =>
+    typeof value === "string" && value.trim().length > 0;
+  return (
+    hasTypePath(versionData.types) ||
+    hasTypePath(versionData.typings) ||
+    name.startsWith("@types/")
+  );
+}
+
 /**
  * The version the installed one is compared against, and the one whose data
  * decides deprecation and publish time.
@@ -647,10 +657,7 @@ async function analyzePackage(
       ? latestVersionData.deprecated
       : undefined;
 
-  const hasTypes =
-    !!latestVersionData.types ||
-    !!latestVersionData.typings ||
-    name.startsWith("@types/");
+  const hasTypesSignal = hasTypes(latestVersionData, name);
 
   const versionsBehind = computeVersionDelta(installedVersion, latestVersion);
   if (!versionsBehind) {
@@ -661,7 +668,7 @@ async function analyzePackage(
     freshness: scoreFreshness(versionsBehind),
     recency: scoreRecency(lastPublished),
     deprecation: scoreDeprecation(deprecated),
-    popularity: scorePopularity(hasTypes, weeklyDownloads),
+    popularity: scorePopularity(hasTypesSignal, weeklyDownloads),
   };
   const breakdown = computeScore(rawBreakdown);
 
@@ -675,7 +682,7 @@ async function analyzePackage(
     deprecationMessage,
     lastPublished,
     versionsBehind,
-    hasTypes,
+    hasTypes: hasTypesSignal,
     weeklyDownloads,
     isDev,
   };
