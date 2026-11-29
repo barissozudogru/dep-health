@@ -281,6 +281,46 @@ test("a fractional Retry-After header uses exponential backoff", async () => {
   }
 });
 
+test("an oversized Retry-After header uses exponential backoff", async () => {
+  const originalGet = http.get;
+  const originalSetTimeout = globalThis.setTimeout;
+  const delays = [];
+  let calls = 0;
+  http.get = (url, options, callback) => {
+    const request = new EventEmitter();
+    queueMicrotask(() => {
+      const response = new EventEmitter();
+      response.resume = () => {};
+      if (calls++ === 0) {
+        response.statusCode = 429;
+        response.headers = { "retry-after": "1" + "0".repeat(307) };
+      } else {
+        response.statusCode = 200;
+        response.headers = {};
+        queueMicrotask(() => {
+          response.emit("data", Buffer.from(JSON.stringify({ ok: true })));
+          response.emit("end");
+        });
+      }
+      callback(response);
+    });
+    return request;
+  };
+  globalThis.setTimeout = (callback, delay, ...args) => {
+    delays.push(delay);
+    return originalSetTimeout(callback, 0, ...args);
+  };
+
+  try {
+    const data = await fetchJsonWithRetryForTest("http://retry.test/oversized");
+    assert.deepEqual(data, { ok: true });
+    assert.deepEqual(delays, [400]);
+  } finally {
+    http.get = originalGet;
+    globalThis.setTimeout = originalSetTimeout;
+  }
+});
+
 test("rejects a retry count that would perform no requests", async () => {
   await assert.rejects(
     fetchJsonWithRetryForTest("http://retry.test/unused", 0),

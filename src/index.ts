@@ -28,7 +28,10 @@ function parseRetryAfter(value: string | string[] | undefined): number | null {
   if (/^\d+$/.test(trimmed)) {
     const seconds = Number(trimmed);
     if (!Number.isFinite(seconds)) return null;
-    return seconds >= 0 && !Object.is(seconds, -0) ? seconds * 1000 : null;
+    const milliseconds = seconds * 1000;
+    return Number.isFinite(milliseconds) && seconds >= 0 && !Object.is(seconds, -0)
+      ? milliseconds
+      : null;
   }
   if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return null;
   const timestamp = Date.parse(trimmed);
