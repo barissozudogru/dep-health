@@ -17,6 +17,7 @@ const REGISTRY_BASE = "https://registry.npmjs.org";
 const DOWNLOADS_BASE = "https://api.npmjs.org/downloads/point/last-week";
 const CONCURRENCY = 8;
 const REQUEST_TIMEOUT_MS = 15_000;
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 function isRetryableStatus(status: number): boolean {
   return status === 429 || (status >= 500 && status < 600);
@@ -29,13 +30,15 @@ function parseRetryAfter(value: string | string[] | undefined): number | null {
     const seconds = Number(trimmed);
     if (!Number.isFinite(seconds)) return null;
     const milliseconds = seconds * 1000;
-    return Number.isFinite(milliseconds) && seconds >= 0 && !Object.is(seconds, -0)
+    return Number.isFinite(milliseconds) && milliseconds <= MAX_TIMER_DELAY_MS && seconds >= 0 && !Object.is(seconds, -0)
       ? milliseconds
       : null;
   }
   if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return null;
   const timestamp = Date.parse(trimmed);
-  return Number.isNaN(timestamp) ? null : Math.max(0, timestamp - Date.now());
+  if (Number.isNaN(timestamp)) return null;
+  const milliseconds = Math.max(0, timestamp - Date.now());
+  return milliseconds <= MAX_TIMER_DELAY_MS ? milliseconds : null;
 }
 
 function isRedirectStatus(status: number): boolean {
