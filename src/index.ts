@@ -24,11 +24,14 @@ function isRetryableStatus(status: number): boolean {
 
 function parseRetryAfter(value: string | string[] | undefined): number | null {
   if (typeof value !== "string" || value.trim() === "") return null;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds)) {
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    if (!Number.isFinite(seconds)) return null;
     return seconds >= 0 && !Object.is(seconds, -0) ? seconds * 1000 : null;
   }
-  const timestamp = Date.parse(value);
+  if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return null;
+  const timestamp = Date.parse(trimmed);
   return Number.isNaN(timestamp) ? null : Math.max(0, timestamp - Date.now());
 }
 
