@@ -1,6 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseDownloadsBatchForTest } from "../dist/index.js";
+import * as depHealth from "../dist/index.js";
+
+const { parseDownloadsBatchForTest } = depHealth;
+const splitDownloadBatchesForTest =
+  depHealth.splitDownloadBatchesForTest ?? ((names) => [names]);
+
+test("splits long bulk requests before they exceed the request-line limit", () => {
+  const names = Array.from({ length: 40 }, (_, index) =>
+    `package-${index}-${"x".repeat(200)}`
+  );
+  const batches = splitDownloadBatchesForTest(names);
+  assert.ok(batches.length > 1);
+  for (const batch of batches) {
+    const url = `https://api.npmjs.org/downloads/point/last-week/${batch
+      .map(encodeURIComponent)
+      .join(",")}`;
+    assert.ok(url.length <= 7_000);
+  }
+  assert.deepEqual(batches.flat(), names);
+});
 
 /**
  * A batch of one unscoped name resolves to the single-package downloads

@@ -456,6 +456,31 @@ async function fetchJsonWithRetry<T>(url: string, attempts = 4): Promise<T> {
  */
 const BULK_BATCH_SIZE = 100;
 const MAX_PACKAGE_NAME_LENGTH = 214;
+const MAX_DOWNLOADS_URL_LENGTH = 7_000;
+
+function splitDownloadBatches(names: string[]): string[][] {
+  const batches: string[][] = [];
+  let batch: string[] = [];
+  let length = `${DOWNLOADS_BASE}/`.length;
+
+  for (const name of names) {
+    const encodedLength = encodeURIComponent(name).length;
+    const separatorLength = batch.length === 0 ? 0 : 1;
+    if (
+      batch.length >= BULK_BATCH_SIZE ||
+      (batch.length > 0 && length + separatorLength + encodedLength > MAX_DOWNLOADS_URL_LENGTH)
+    ) {
+      batches.push(batch);
+      batch = [];
+      length = `${DOWNLOADS_BASE}/`.length;
+    }
+    batch.push(name);
+    length += (batch.length === 1 ? 0 : 1) + encodedLength;
+  }
+
+  if (batch.length > 0) batches.push(batch);
+  return batches;
+}
 
 function isSinglePackageResponse(
   data: DownloadsResponse | Record<string, DownloadsResponse | null>
@@ -531,8 +556,7 @@ async function fetchWeeklyDownloadsMap(
   const scoped = names.filter((n) => n.startsWith("@"));
   const plain = names.filter((n) => !n.startsWith("@"));
 
-  for (let i = 0; i < plain.length; i += BULK_BATCH_SIZE) {
-    const batch = plain.slice(i, i + BULK_BATCH_SIZE);
+  for (const batch of splitDownloadBatches(plain)) {
     try {
       const data = await fetchJsonWithRetry<
         DownloadsResponse | Record<string, DownloadsResponse | null>
@@ -892,3 +916,4 @@ export const collectSkippedDependenciesForTest = collectSkippedDependencies;
 export const parsePublishedDateForTest = parsePublishedDate;
 export const scoreRecencyForTest = scoreRecency;
 export const collectDeclaredDependenciesForTest = collectDeclaredDependencies;
+export const splitDownloadBatchesForTest = splitDownloadBatches;
