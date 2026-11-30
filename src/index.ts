@@ -813,6 +813,10 @@ export async function analyze(
   directory: string,
   options: AnalyzeOptions = {}
 ): Promise<AnalysisResult> {
+  if (options === null || typeof options !== "object" || Array.isArray(options)) {
+    throw new Error("analysis options must be an object");
+  }
+
   const { prodOnly = false, devOnly = false, onProgress } = options;
 
   if (typeof directory !== "string" || directory.trim().length === 0) {
