@@ -116,6 +116,13 @@ test("accepts the ISO year-zero leap day", () => {
   );
 });
 
+test("accepts ISO timestamps with a basic numeric timezone offset", () => {
+  assert.equal(
+    parsePublishedDateForTest("2026-09-11T00:00:00+0000")?.toISOString(),
+    "2026-09-11T00:00:00.000Z"
+  );
+});
+
 test("a future publish timestamp does not receive the freshest recency score", () => {
   const future = parsePublishedDateForTest("2099-01-01T00:00:00.000Z");
   assert.ok(future);
