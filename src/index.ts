@@ -823,6 +823,10 @@ export async function analyze(
     throw new Error("prodOnly and devOnly options must be booleans");
   }
 
+  if (onProgress !== undefined && typeof onProgress !== "function") {
+    throw new Error("onProgress option must be a function");
+  }
+
   if (typeof directory !== "string" || directory.trim().length === 0) {
     throw new Error("analysis directory must be a non-empty string");
   }
