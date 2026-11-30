@@ -351,7 +351,14 @@ function parsePublishedDate(value: unknown): Date | null {
   const calendarDate = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[Tt ]|$)/);
   if (!calendarDate) return null;
   const hasTime = calendarDate[0].length > 10;
-  if (hasTime && !/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return null;
+  if (hasTime) {
+    const timezone = value.match(/(?:Z|([+-])(\d{2}):?(\d{2}))$/i);
+    if (!timezone) return null;
+    if (timezone[2] !== undefined &&
+      (Number(timezone[2]) > 23 || Number(timezone[3]) > 59)) {
+      return null;
+    }
+  }
   if (calendarDate) {
     const year = Number(calendarDate[1]);
     const month = Number(calendarDate[2]);
