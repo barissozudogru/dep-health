@@ -25,6 +25,29 @@ test("rejects null analysis options with a useful validation error", async () =>
   );
 });
 
+test("rejects non-boolean dependency filters instead of treating truthy values as enabled", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dep-health-package-json-"));
+  try {
+    fs.writeFileSync(path.join(dir, "package.json"), "{}");
+
+    await assert.rejects(
+      analyze(dir, { prodOnly: "false" }),
+      (error) =>
+        error instanceof Error &&
+        error.message === "prodOnly and devOnly options must be booleans"
+    );
+
+    await assert.rejects(
+      analyze(dir, { devOnly: "false" }),
+      (error) =>
+        error instanceof Error &&
+        error.message === "prodOnly and devOnly options must be booleans"
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("rejects a non-object package.json with a useful validation error", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dep-health-package-json-"));
   try {
