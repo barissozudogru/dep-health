@@ -48,6 +48,25 @@ test("rejects non-boolean dependency filters instead of treating truthy values a
   }
 });
 
+test("rejects a non-function progress callback with a useful validation error", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dep-health-package-json-"));
+  try {
+    fs.writeFileSync(
+      path.join(dir, "package.json"),
+      JSON.stringify({ dependencies: { express: "4.0.0" } })
+    );
+
+    await assert.rejects(
+      analyze(dir, { onProgress: true }),
+      (error) =>
+        error instanceof Error &&
+        error.message === "onProgress option must be a function"
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("rejects a non-object package.json with a useful validation error", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dep-health-package-json-"));
   try {
