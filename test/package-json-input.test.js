@@ -16,6 +16,15 @@ test("rejects an empty analysis directory instead of reading the current directo
   );
 });
 
+test("rejects null analysis options with a useful validation error", async () => {
+  await assert.rejects(
+    analyze(process.cwd(), null),
+    (error) =>
+      error instanceof Error &&
+      error.message === "analysis options must be an object"
+  );
+});
+
 test("rejects a non-object package.json with a useful validation error", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dep-health-package-json-"));
   try {
