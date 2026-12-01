@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { EventEmitter } from "node:events";
+import vm from "node:vm";
 import * as depHealth from "../dist/index.js";
 
 const {
@@ -156,6 +157,16 @@ test("a future publish timestamp is not displayed as a negative age", () => {
 
 test("an invalid publish date is displayed as unknown", () => {
   assert.equal(formatAgeForTest(new Date(Number.NaN)), "unknown");
+});
+
+test("malformed date values are displayed as unknown", () => {
+  assert.equal(formatAgeForTest({}), "unknown");
+  assert.equal(formatAgeForTest(Object.create(Date.prototype)), "unknown");
+  assert.equal(formatAgeForTest(new Proxy(new Date(), {})), "unknown");
+  assert.notEqual(
+    formatAgeForTest(vm.runInNewContext("new Date()")),
+    "unknown"
+  );
 });
 
 test("only 404 is treated as a package that is not on the registry", () => {

@@ -335,8 +335,14 @@ function scoreRecency(lastPublished: Date | null, now = new Date()): number {
 }
 
 export function formatAgeForTest(date: Date | null): string {
-  if (!date || Number.isNaN(date.getTime())) return "unknown";
-  const ms = Date.now() - date.getTime();
+  let timestamp: number;
+  try {
+    timestamp = Date.prototype.getTime.call(date);
+  } catch {
+    return "unknown";
+  }
+  if (Number.isNaN(timestamp)) return "unknown";
+  const ms = Date.now() - timestamp;
   if (ms < 0) return "in the future";
   const days = Math.floor(ms / (1000 * 60 * 60 * 24));
   if (days < 30) return `${days}d ago`;
