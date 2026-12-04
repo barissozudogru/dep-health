@@ -358,6 +358,8 @@ function parsePublishedDate(value: unknown): Date | null {
   if (!calendarDate) return null;
   const hasTime = calendarDate[0].length > 10;
   if (hasTime) {
+    const time = value.match(/^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt ]([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:\.[0-9]+)?)?/);
+    if (!time || Number(time[1]) > 23 || Number(time[2]) > 59 || Number(time[3] ?? 0) > 59) return null;
     const timezone = value.match(/(?:Z|([+-])(\d{2}):?(\d{2}))$/i);
     if (!timezone) return null;
     if (timezone[2] !== undefined &&
