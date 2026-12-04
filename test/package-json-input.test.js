@@ -6,6 +6,15 @@ import path from "node:path";
 import { EventEmitter } from "node:events";
 import test from "node:test";
 import { analyze } from "../dist/index.js";
+import { parsePublishedDateForTest } from "../dist/index.js";
+
+test("rejects publish timestamps with an out-of-range hour", () => {
+  assert.equal(parsePublishedDateForTest("2024-01-01T24:00:00Z"), null);
+  assert.equal(
+    parsePublishedDateForTest("2024-01-01T23:59:59Z")?.toISOString(),
+    "2024-01-01T23:59:59.000Z"
+  );
+});
 
 test("rejects an empty analysis directory instead of reading the current directory", async () => {
   await assert.rejects(
