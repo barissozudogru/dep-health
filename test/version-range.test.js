@@ -41,6 +41,14 @@ test("handles space-separated range bounds by selecting the first version", () =
 });
 
 test("normalizes npm wildcard range bounds to their lower version", () => {
+  assert.equal(stripVersionRangeForTest("*"), "0.0.0");
+  assert.equal(stripVersionRangeForTest("x"), "0.0.0");
+  assert.equal(stripVersionRangeForTest("X"), "0.0.0");
+  assert.deepEqual(computeVersionDeltaForTest(stripVersionRangeForTest("*"), "1.0.0"), {
+    major: 1,
+    minor: 0,
+    patch: 0,
+  });
   assert.equal(stripVersionRangeForTest("1.2.x"), "1.2.0");
   assert.equal(stripVersionRangeForTest("v1.2.x"), "1.2.0");
   assert.equal(stripVersionRangeForTest("V1.2.x"), "1.2.0");
@@ -94,7 +102,6 @@ test("returns null delta when version strings cannot be parsed into semver tripl
   assert.equal(computeVersionDeltaForTest("github:expressjs/express", "4.18.2"), null);
   assert.equal(computeVersionDeltaForTest("github:owner/package#1.2.3", "2.0.0"), null);
   assert.equal(computeVersionDeltaForTest("workspace:*", "1.0.0"), null);
-  assert.equal(computeVersionDeltaForTest("*", "2.0.0"), null);
   assert.equal(computeVersionDeltaForTest("1.2.3.4", "2.0.0"), null);
   assert.equal(computeVersionDeltaForTest("1.2-beta", "2.0.0"), null);
   assert.equal(computeVersionDeltaForTest("1+build", "2.0.0"), null);

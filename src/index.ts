@@ -611,6 +611,7 @@ function stripVersionRange(version: string): string {
   if (typeof version !== "string") return "";
   const trimmed = version.trim();
   const firstBound = trimmed.split("||").map((part) => part.trim()).find(Boolean) ?? "";
+  if (/^[xX*]$/.test(firstBound)) return "0.0.0";
   const operator = firstBound.match(/^(?:\^|~|>=|<=|>|<|=)\s*/)?.[0] ?? "";
   const bound = firstBound.slice(operator.length).trim().split(/\s+/)[0];
   if (!/[xX*]/.test(bound)) return bound;
