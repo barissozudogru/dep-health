@@ -243,8 +243,7 @@ function comparePublishedVersions(a: string, b: string): number {
 }
 
 function isCompleteVersion(version: string): boolean {
-  const cleaned = version.replace(/^v(?=\d)/i, "");
-  return /^\d+\.\d+\.\d+(?:[+-]|$)/.test(cleaned) && parseVersion(version) !== null;
+  return /^\d+\.\d+\.\d+(?:[+-]|$)/.test(version) && parseVersion(version) !== null;
 }
 
 function compareFallbackTieBreakers(a: string, b: string): number {

@@ -43,6 +43,17 @@ test("ignores partial version keys during published-version fallback", () => {
   assert.equal(resolveLatestVersionForTest(registry), "1.0.0");
 });
 
+test("ignores v-prefixed keys during published-version fallback", () => {
+  const registry = {
+    name: "example",
+    "dist-tags": {},
+    time: {},
+    versions: { "1.0.0": {}, "v9.0.0": {} },
+  };
+
+  assert.equal(resolveLatestVersionForTest(registry), "1.0.0");
+});
+
 test("an existing but malformed latest dist-tag falls back to a valid version", () => {
   const registry = {
     name: "example",
