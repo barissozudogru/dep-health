@@ -174,6 +174,7 @@ test("only 404 is treated as a package that is not on the registry", () => {
   // expected and skipped. Any other failure means the analysis would silently
   // cover fewer packages than reported, so it must stop the run instead.
   assert.equal(isNotFoundForTest("NOT_FOUND:https://registry.npmjs.org/x"), true);
+  assert.equal(isNotFoundForTest("NOT_FOUNDISH:upstream error"), false);
   assert.equal(isNotFoundForTest("HTTP_503:https://registry.npmjs.org/x"), false);
   assert.equal(isNotFoundForTest("HTTP_429:https://registry.npmjs.org/x"), false);
   assert.equal(isNotFoundForTest("TIMEOUT:https://registry.npmjs.org/x"), false);
