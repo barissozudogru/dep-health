@@ -626,7 +626,7 @@ function stripVersionRange(version: string): string {
 }
 
 function isNotFound(message: string): boolean {
-  return message.startsWith("NOT_FOUND");
+  return message.startsWith("NOT_FOUND:");
 }
 
 function collectSkippedDependencies(
