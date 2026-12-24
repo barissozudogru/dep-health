@@ -158,3 +158,12 @@ test("does not collect dependency names that violate npm naming rules", () => {
     [["valid", "^2.0.0", false]]
   );
 });
+
+test("does not collect dependency names that end in a dot", () => {
+  assert.deepEqual(
+    collectDeclaredDependenciesForTest({
+      dependencies: { "package.": "^1.0.0", "@scope/package.": "^1.0.0" },
+    }),
+    []
+  );
+});
