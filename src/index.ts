@@ -530,7 +530,11 @@ function isScopedPackageName(name: string): boolean {
 }
 
 function isValidPackageName(name: string): boolean {
-  if (name.length === 0 || name.length > MAX_PACKAGE_NAME_LENGTH) return false;
+  if (
+    name.length === 0 ||
+    name.length > MAX_PACKAGE_NAME_LENGTH ||
+    name.endsWith(".")
+  ) return false;
   if (name.startsWith("@")) {
     if (!isScopedPackageName(name)) return false;
     const [scope, packageName] = name.slice(1).split("/");
