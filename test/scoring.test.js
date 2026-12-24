@@ -426,6 +426,46 @@ test("an HTTP-date Retry-After header controls the retry delay", async () => {
   }
 });
 
+test("a non-HTTP date Retry-After header uses exponential backoff", async () => {
+  const originalGet = http.get;
+  const originalSetTimeout = globalThis.setTimeout;
+  const delays = [];
+  let calls = 0;
+  http.get = (url, options, callback) => {
+    const request = new EventEmitter();
+    queueMicrotask(() => {
+      const response = new EventEmitter();
+      response.resume = () => {};
+      if (calls++ === 0) {
+        response.statusCode = 429;
+        response.headers = { "retry-after": "January 1, 2024" };
+      } else {
+        response.statusCode = 200;
+        response.headers = {};
+        queueMicrotask(() => {
+          response.emit("data", Buffer.from(JSON.stringify({ ok: true })));
+          response.emit("end");
+        });
+      }
+      callback(response);
+    });
+    return request;
+  };
+  globalThis.setTimeout = (callback, delay, ...args) => {
+    delays.push(delay);
+    return originalSetTimeout(callback, 0, ...args);
+  };
+
+  try {
+    const data = await fetchJsonWithRetryForTest("http://retry.test/non-http-date");
+    assert.deepEqual(data, { ok: true });
+    assert.deepEqual(delays, [400]);
+  } finally {
+    http.get = originalGet;
+    globalThis.setTimeout = originalSetTimeout;
+  }
+});
+
 test("fetchJsonWithRetry retries on 429 and succeeds on the next attempt", async () => {
   let calls = 0;
   const server = http.createServer((req, res) => {
