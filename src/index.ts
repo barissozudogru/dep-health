@@ -37,7 +37,8 @@ function parseRetryAfter(value: string | string[] | undefined): number | null {
   if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return null;
   const httpDatePattern = /^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT|(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{2} \d{2}:\d{2}:\d{2} GMT|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?: \d|\d{2}) \d{2}:\d{2}:\d{2} \d{4})$/;
   if (!httpDatePattern.test(trimmed)) return null;
-  const timestamp = Date.parse(trimmed);
+  // RFC 9110 requires asctime() HTTP-dates to be interpreted as GMT, whereas Date.parse uses local time without a timezone suffix.
+  const timestamp = Date.parse(trimmed.endsWith(" GMT") ? trimmed : `${trimmed} GMT`);
   if (Number.isNaN(timestamp)) return null;
   const milliseconds = Math.max(0, timestamp - Date.now());
   return milliseconds <= MAX_TIMER_DELAY_MS ? milliseconds : null;

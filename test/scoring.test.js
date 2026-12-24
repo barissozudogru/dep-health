@@ -426,6 +426,73 @@ test("an HTTP-date Retry-After header controls the retry delay", async () => {
   }
 });
 
+test("an asctime Retry-After header is parsed in GMT regardless of local timezone", async () => {
+  const originalGet = http.get;
+  const originalSetTimeout = globalThis.setTimeout;
+  const hasPreviousTz = Object.prototype.hasOwnProperty.call(process.env, "TZ");
+  const previousTz = process.env.TZ;
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const formatAsctimeUtc = (date) => {
+    const dayName = days[date.getUTCDay()];
+    const monthName = months[date.getUTCMonth()];
+    const day = String(date.getUTCDate()).padStart(2, " ");
+    const hh = String(date.getUTCHours()).padStart(2, "0");
+    const mm = String(date.getUTCMinutes()).padStart(2, "0");
+    const ss = String(date.getUTCSeconds()).padStart(2, "0");
+    return `${dayName} ${monthName} ${day} ${hh}:${mm}:${ss} ${date.getUTCFullYear()}`;
+  };
+
+  try {
+    for (const tz of ["America/New_York", "Asia/Tokyo"]) {
+      process.env.TZ = tz;
+      const delays = [];
+      let calls = 0;
+      const headerValue = formatAsctimeUtc(new Date(Date.now() + 5000));
+      http.get = (url, options, callback) => {
+        const request = new EventEmitter();
+        queueMicrotask(() => {
+          const response = new EventEmitter();
+          response.resume = () => {};
+          if (calls++ === 0) {
+            response.statusCode = 429;
+            response.headers = { "retry-after": headerValue };
+          } else {
+            response.statusCode = 200;
+            response.headers = {};
+            queueMicrotask(() => {
+              response.emit("data", Buffer.from(JSON.stringify({ ok: true })));
+              response.emit("end");
+            });
+          }
+          callback(response);
+        });
+        return request;
+      };
+      globalThis.setTimeout = (callback, delay, ...args) => {
+        delays.push(delay);
+        return originalSetTimeout(callback, 0, ...args);
+      };
+
+      const data = await fetchJsonWithRetryForTest(`http://retry.test/asctime-${tz}`);
+      assert.deepEqual(data, { ok: true });
+      assert.equal(delays.length, 1);
+      assert.ok(
+        delays[0] >= 3000 && delays[0] <= 6000,
+        `expected delay near 5000ms in ${tz}, got ${delays[0]}ms`
+      );
+    }
+  } finally {
+    http.get = originalGet;
+    globalThis.setTimeout = originalSetTimeout;
+    if (hasPreviousTz) {
+      process.env.TZ = previousTz;
+    } else {
+      delete process.env.TZ;
+    }
+  }
+});
+
 test("a non-HTTP date Retry-After header uses exponential backoff", async () => {
   const originalGet = http.get;
   const originalSetTimeout = globalThis.setTimeout;
